@@ -1,0 +1,456 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EMI Calculator</title>
+  <style>
+    body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#17202a}
+    main{max-width:1100px;margin:auto;padding:24px}
+    h1{margin:0 0 8px;font-size:36px}
+    p{color:#657282}
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:16px}
+    .box{background:#fff;border:1px solid #d9e0e8;border-radius:8px;padding:16px;margin-bottom:16px}
+    label{display:block;font-weight:bold;margin-top:12px}
+    input,select,button{width:100%;padding:10px;margin-top:6px;border:1px solid #cfd8e3;border-radius:6px;font-size:15px}
+    button{background:#1667d9;color:#fff;font-weight:bold;cursor:pointer;margin-top:16px}
+    .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{background:#fbfcfe;border:1px solid #d9e0e8;border-top:4px solid #1667d9;border-radius:8px;padding:14px}
+    .card.flat{border-top-color:#a85100}
+    .card.reduce{border-top-color:#13795b}
+    .card small{display:block;color:#657282;font-weight:bold;text-transform:uppercase}
+    .card b{display:block;font-size:24px;margin-top:6px}
+    table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+    th,td{border-bottom:1px solid #d9e0e8;padding:9px;text-align:right}
+    th:first-child,td:first-child{text-align:left}
+    th{background:#f8fafc}
+    .tabs{display:flex;gap:8px;margin-bottom:10px}
+    .tabs button{margin:0;background:#fff;color:#17202a}
+    .tabs button.active{background:#1667d9;color:#fff}
+    .table-wrap{overflow:auto;max-height:420px}
+    @media(max-width:800px){.grid{display:block}.cards{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>EMI Calculator</h1>
+  <p>Reducing rate, flat rate, monthly interest, yearly interest, and paise interest calculation.</p>
+
+  <div class="grid">
+    <div class="box">
+      <label>Currency</label>
+      <select id="currency">
+        <option value="INR">INR - ₹</option>
+        <option value="USD">USD - $</option>
+      </select>
+
+      <label>Loan Amount</label>
+      <input id="amount" type="number" value="100000" step="1000">
+
+      <label>Annual Interest Rate (%)</label>
+      <input id="rate" type="number" value="12" step="0.01">
+
+      <label>Tenure Years</label>
+      <input id="years" type="number" value="3">
+
+      <label>Extra Months</label>
+      <input id="months" type="number" value="0">
+
+      <label>Interest Start Date</label>
+      <input id="interestStartDate" type="date">
+
+      <label>First EMI Date</label>
+      <input id="firstEmiDate" type="date">
+
+      <button onclick="calculate()">Calculate</button>
+    </div>
+
+    <div>
+      <div class="box cards">
+        <div class="card reduce">
+          <small>Reducing EMI</small>
+          <b id="reducingEmi"></b>
+        </div>
+        <div class="card flat">
+          <small>Flat EMI</small>
+          <b id="flatEmi"></b>
+        </div>
+        <div class="card reduce">
+          <small>Reducing Total Interest</small>
+          <b id="reducingInterest"></b>
+        </div>
+        <div class="card flat">
+          <small>Flat Total Interest</small>
+          <b id="flatInterest"></b>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Banking Date Adjustment</h2>
+        <div class="cards">
+          <div class="card">
+            <small>Gap Days</small>
+            <b id="gapDays"></b>
+          </div>
+          <div class="card">
+            <small>Gap Interest Added</small>
+            <b id="gapInterest"></b>
+          </div>
+          <div class="card">
+            <small>Amount Used For EMI</small>
+            <b id="emiPrincipal"></b>
+          </div>
+          <div class="card">
+            <small>Date Note</small>
+            <b id="dateNote"></b>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Flat Rate Section</h2>
+        <div class="cards">
+          <div class="card flat">
+            <small>Flat Rate Per Year</small>
+            <b id="flatRateText"></b>
+          </div>
+          <div class="card flat">
+            <small>Flat Monthly Interest</small>
+            <b id="flatMonthlyInterest"></b>
+          </div>
+          <div class="card flat">
+            <small>Flat Total Payable</small>
+            <b id="flatPayable"></b>
+          </div>
+          <div class="card flat">
+            <small>Flat Monthly Principal</small>
+            <b id="flatPrincipal"></b>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Paise Interest Section</h2>
+        <div class="cards">
+          <div class="card">
+            <small>Traditional Paise Rate From Reducing</small>
+            <b id="paiseRate"></b>
+          </div>
+          <div class="card">
+            <small>Equivalent Interest Per ₹100 / Month</small>
+            <b id="paisePerHundred"></b>
+          </div>
+          <div class="card">
+            <small>Monthly Interest On Loan</small>
+            <b id="paiseMonthlyInterest"></b>
+          </div>
+          <div class="card">
+            <small>Example</small>
+            <b id="paiseExample"></b>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Reducing Rate Converted To Flat Rate</h2>
+        <div class="cards">
+          <div class="card reduce">
+            <small>Reducing Rate Entered</small>
+            <b id="convertReducingRate"></b>
+          </div>
+          <div class="card flat">
+            <small>Equivalent Flat Rate</small>
+            <b id="convertFlatRate"></b>
+          </div>
+          <div class="card flat">
+            <small>Flat EMI At Same Interest</small>
+            <b id="convertFlatEmi"></b>
+          </div>
+          <div class="card">
+            <small>Conversion Note</small>
+            <b id="convertNote"></b>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="tabs">
+          <button id="monthlyBtn" class="active" onclick="showMonthly()">Monthly Interest</button>
+          <button id="yearlyBtn" onclick="showYearly()">Yearly Interest</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let monthlyRows = [];
+let yearlyRows = [];
+
+function money(value) {
+  const currency = document.getElementById("currency").value;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: currency,
+    maximumFractionDigits: 0
+  }).format(Math.round(value || 0));
+}
+
+function dateDiffDays(startValue, endValue) {
+  if (!startValue || !endValue) {
+    return 0;
+  }
+
+  const start = new Date(startValue + "T00:00:00");
+  const end = new Date(endValue + "T00:00:00");
+  const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
+  return Math.max(diff, 0);
+}
+
+function setDefaultDates() {
+  const startInput = document.getElementById("interestStartDate");
+  const firstEmiInput = document.getElementById("firstEmiDate");
+
+  if (startInput.value && firstEmiInput.value) {
+    return;
+  }
+
+  const today = new Date();
+  const firstEmi = new Date(today);
+  firstEmi.setMonth(firstEmi.getMonth() + 1);
+
+  if (!startInput.value) {
+    startInput.valueAsDate = today;
+  }
+
+  if (!firstEmiInput.value) {
+    firstEmiInput.valueAsDate = firstEmi;
+  }
+}
+
+function calculate() {
+  setDefaultDates();
+
+  const amount = Number(document.getElementById("amount").value) || 0;
+  const rate = Number(document.getElementById("rate").value) || 0;
+  const years = Number(document.getElementById("years").value) || 0;
+  const extraMonths = Number(document.getElementById("months").value) || 0;
+  const months = Math.max((years * 12) + extraMonths, 1);
+  const interestStartDate = document.getElementById("interestStartDate").value;
+  const firstEmiDate = document.getElementById("firstEmiDate").value;
+  const gapDays = dateDiffDays(interestStartDate, firstEmiDate);
+  const gapInterest = amount * rate / 100 * gapDays / 365;
+  const emiPrincipal = amount + gapInterest;
+
+  const monthlyRate = rate / 12 / 100;
+
+  const reducingEmi = monthlyRate === 0
+    ? emiPrincipal / months
+    : emiPrincipal * monthlyRate * Math.pow(1 + monthlyRate, months) /
+      (Math.pow(1 + monthlyRate, months) - 1);
+
+  const flatTotalInterest = emiPrincipal * rate / 100 * (months / 12);
+  const flatMonthlyInterest = flatTotalInterest / months;
+  const flatMonthlyPrincipal = emiPrincipal / months;
+  const flatEmi = flatMonthlyPrincipal + flatMonthlyInterest;
+  const flatTotalPayable = emiPrincipal + flatTotalInterest;
+
+  let balance = emiPrincipal;
+  let reducingTotalInterest = 0;
+  monthlyRows = [];
+
+  for (let i = 1; i <= months; i++) {
+    const reducingInterest = balance * monthlyRate;
+    let reducingPrincipal = reducingEmi - reducingInterest;
+
+    if (i === months) {
+      reducingPrincipal = balance;
+    }
+
+    const closingBalance = Math.max(balance - reducingPrincipal, 0);
+    reducingTotalInterest += reducingInterest;
+
+    monthlyRows.push({
+      month: i,
+      year: Math.ceil(i / 12),
+      reducingEmi: reducingPrincipal + reducingInterest,
+      reducingInterest,
+      reducingPrincipal,
+      closingBalance,
+      flatEmi,
+      flatInterest: flatMonthlyInterest,
+      flatPrincipal: flatMonthlyPrincipal
+    });
+
+    balance = closingBalance;
+  }
+
+  yearlyRows = [];
+  monthlyRows.forEach(row => {
+    let item = yearlyRows[row.year - 1];
+
+    if (!item) {
+      item = {
+        year: row.year,
+        months: 0,
+        reducingPaid: 0,
+        reducingInterest: 0,
+        reducingPrincipal: 0,
+        closingBalance: 0,
+        flatPaid: 0,
+        flatInterest: 0,
+        flatPrincipal: 0
+      };
+      yearlyRows[row.year - 1] = item;
+    }
+
+    item.months++;
+    item.reducingPaid += row.reducingEmi;
+    item.reducingInterest += row.reducingInterest;
+    item.reducingPrincipal += row.reducingPrincipal;
+    item.closingBalance = row.closingBalance;
+    item.flatPaid += row.flatEmi;
+    item.flatInterest += row.flatInterest;
+    item.flatPrincipal += row.flatPrincipal;
+  });
+
+  const equivalentFlatRate = emiPrincipal === 0 ? 0 : (reducingTotalInterest / emiPrincipal) / (months / 12) * 100;
+  const equivalentFlatMonthlyInterest = reducingTotalInterest / months;
+  const equivalentFlatEmi = (emiPrincipal + reducingTotalInterest) / months;
+  const paisePerHundredPerMonth = equivalentFlatRate / 12;
+  const paiseMonthlyInterest = emiPrincipal * paisePerHundredPerMonth / 100;
+
+  document.getElementById("reducingEmi").textContent = money(reducingEmi);
+  document.getElementById("flatEmi").textContent = money(flatEmi);
+  document.getElementById("reducingInterest").textContent = money(reducingTotalInterest);
+  document.getElementById("flatInterest").textContent = money(flatTotalInterest);
+
+  document.getElementById("flatRateText").textContent = rate.toFixed(2) + "% yearly";
+  document.getElementById("flatMonthlyInterest").textContent = money(flatMonthlyInterest);
+  document.getElementById("flatPayable").textContent = money(flatTotalPayable);
+  document.getElementById("flatPrincipal").textContent = money(flatMonthlyPrincipal);
+
+  document.getElementById("gapDays").textContent = gapDays + " days";
+  document.getElementById("gapInterest").textContent = money(gapInterest);
+  document.getElementById("emiPrincipal").textContent = money(emiPrincipal);
+  document.getElementById("dateNote").textContent =
+    gapDays === 0 ? "No gap interest added" : "Gap interest is added before EMI is calculated";
+
+  document.getElementById("paiseRate").textContent =
+    paisePerHundredPerMonth.toFixed(2) + " paise";
+
+  document.getElementById("paisePerHundred").textContent =
+    paisePerHundredPerMonth.toFixed(2) + " paise per ₹100";
+
+  document.getElementById("paiseMonthlyInterest").textContent =
+    money(paiseMonthlyInterest);
+
+  document.getElementById("paiseExample").textContent =
+    "Paise rate is based on the reducing rate converted to flat rate";
+
+  document.getElementById("convertReducingRate").textContent =
+    rate.toFixed(2) + "% reducing";
+
+  document.getElementById("convertFlatRate").textContent =
+    equivalentFlatRate.toFixed(2) + "% flat yearly";
+
+  document.getElementById("convertFlatEmi").textContent =
+    money(equivalentFlatEmi);
+
+  document.getElementById("convertNote").textContent =
+    rate.toFixed(2) + "% reducing is equal to about " +
+    equivalentFlatRate.toFixed(2) + "% flat for this tenure. Monthly flat interest would be " +
+    money(equivalentFlatMonthlyInterest) + ", or " +
+    paisePerHundredPerMonth.toFixed(2) + " paise per ₹100.";
+
+  showMonthly();
+}
+
+function showMonthly() {
+  document.getElementById("monthlyBtn").classList.add("active");
+  document.getElementById("yearlyBtn").classList.remove("active");
+
+  document.getElementById("tableHead").innerHTML = `
+    <tr>
+      <th>Month</th>
+      <th>Reducing EMI</th>
+      <th>Reducing Interest</th>
+      <th>Reducing Principal</th>
+      <th>Balance</th>
+      <th>Flat EMI</th>
+      <th>Flat Interest</th>
+      <th>Flat Principal</th>
+    </tr>
+  `;
+
+  document.getElementById("tableBody").innerHTML = monthlyRows.map(row => `
+    <tr>
+      <td>Month ${row.month}</td>
+      <td>${money(row.reducingEmi)}</td>
+      <td>${money(row.reducingInterest)}</td>
+      <td>${money(row.reducingPrincipal)}</td>
+      <td>${money(row.closingBalance)}</td>
+      <td>${money(row.flatEmi)}</td>
+      <td>${money(row.flatInterest)}</td>
+      <td>${money(row.flatPrincipal)}</td>
+    </tr>
+  `).join("");
+}
+
+function showYearly() {
+  document.getElementById("yearlyBtn").classList.add("active");
+  document.getElementById("monthlyBtn").classList.remove("active");
+
+  document.getElementById("tableHead").innerHTML = `
+    <tr>
+      <th>Year</th>
+      <th>Months</th>
+      <th>Reducing Paid</th>
+      <th>Reducing Interest</th>
+      <th>Reducing Principal</th>
+      <th>Year-End Balance</th>
+      <th>Flat Paid</th>
+      <th>Flat Interest</th>
+      <th>Flat Principal</th>
+    </tr>
+  `;
+
+  document.getElementById("tableBody").innerHTML = yearlyRows.map(row => `
+    <tr>
+      <td>Year ${row.year}</td>
+      <td>${row.months}</td>
+      <td>${money(row.reducingPaid)}</td>
+      <td>${money(row.reducingInterest)}</td>
+      <td>${money(row.reducingPrincipal)}</td>
+      <td>${money(row.closingBalance)}</td>
+      <td>${money(row.flatPaid)}</td>
+      <td>${money(row.flatInterest)}</td>
+      <td>${money(row.flatPrincipal)}</td>
+    </tr>
+  `).join("");
+}
+
+[
+  "currency",
+  "amount",
+  "rate",
+  "years",
+  "months",
+  "interestStartDate",
+  "firstEmiDate"
+].forEach(id => {
+  document.getElementById(id).addEventListener("input", calculate);
+  document.getElementById(id).addEventListener("change", calculate);
+});
+
+setDefaultDates();
+calculate();
+</script>
+</body>
+</html>
